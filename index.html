@@ -59,7 +59,7 @@ main{padding:14px clamp(10px,3vw,32px) 80px;max-width:900px;width:100%}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:6px 14px;cursor:pointer;font-size:.88rem;min-height:36px}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}.tabs .chip{flex:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.tabs .chip{flex:none}
 input,select,textarea{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:9px 14px;width:100%;min-height:44px;font-size:16px}
 textarea{min-height:90px;resize:vertical;line-height:1.6}
 input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc);flex:none}
@@ -158,6 +158,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
 .cal button .mo{position:absolute;top:-6px;right:-4px;font-size:.85rem}.cf{position:fixed;top:-30px;font-size:1.6rem;z-index:40;pointer-events:none;animation:fall 1.6s ease-in forwards}@keyframes fall{to{transform:translateY(105vh) rotate(360deg);opacity:.2}}
 .jar{position:relative;width:120px;height:150px;margin:14px auto 8px;border:4px solid var(--line);border-radius:20px 20px 34px 34px;overflow:hidden;background:var(--card)}.jar i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(var(--acc),color-mix(in srgb,var(--acc) 60%,#f5b942));transition:height .6s}.jar span{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;font-size:1.3rem}
+.dtw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.dtp{position:relative;overflow:hidden;font-size:1.2rem;padding:0 14px}.dtp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.tu{background:none;border:0;color:var(--acc);font-weight:600;margin-left:8px;cursor:pointer;text-decoration:underline}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 20px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 @media(max-width:600px){.set{grid-template-columns:minmax(0,1fr);gap:4px}.hero .av{width:64px;height:64px}.top h1{font-size:1.15rem}
@@ -251,7 +253,7 @@ const money=n=>`${cfg().general.cur} ${num(n).toLocaleString('th-TH',{minimumFra
 const kmoney=n=>{n=num(n);return Math.abs(n)>=1e6?(n/1e6).toFixed(1)+'M':Math.abs(n)>=1e4?Math.round(n/1e3)+'k':Math.round(n).toLocaleString('th-TH')};
 const col=c=>/^#[0-9a-f]{3,8}$/i.test(c||'')?c:'#e8739a';
 const sum=(a,k)=>a.reduce((s,x)=>s+num(x[k]),0);
-let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2000)}
+let tt=0,UNDO=null;function toast(m,undo){const t=$('#toast');t.textContent=m;UNDO=undo||null;if(undo){const b=document.createElement('button');b.textContent='เลิกทำ';b.className='tu';b.onclick=()=>{const f=UNDO;UNDO=null;t.classList.remove('show');f&&f()};t.append(' ',b)}t.style.pointerEvents=undo?'auto':'none';t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{t.classList.remove('show');t.style.pointerEvents='none'},undo?5000:2000)}
 
 /* มาสคอตกระต่าย (วาดเอง) */
 const EMBLEM=`<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f3cf7a"/><stop offset="1" stop-color="#e8a0d8"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="60" cy="60" r="44" fill="url(#gl)" opacity=".35"/><path d="M72 22a38 38 0 1 0 26 58A32 32 0 1 1 72 22z" fill="url(#gg)"/><g fill="#fff8dc"><path d="M38 34l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/><path d="M84 58l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><circle cx="54" cy="28" r="1.6"/><circle cx="92" cy="40" r="1.2"/><circle cx="30" cy="70" r="1.3"/></g></svg>`;
@@ -275,7 +277,7 @@ const DEFCFG={id:'config',kind:'config',name:'ฉันเอง',
   {id:'c-wish',name:'อยากได้',icon:'🎀',color:'#e86f9c',custom:true,fields:[{k:'name',label:'ชื่อของ',type:'text'},{k:'price',label:'ราคา',type:'money'},{k:'qty',label:'จำนวน',type:'number'},{k:'link',label:'ลิงก์สินค้า',type:'text'},{k:'type',label:'ประเภท',type:'select',opts:['Wishlist','ของต้องซื้อ']},{k:'photo',label:'รูปสินค้า',type:'image'},{k:'note',label:'หมายเหตุ',type:'long'},{k:'bought',label:'ซื้อแล้ว',type:'check'}]},
   {id:'prefs',name:'ตั้งค่า',icon:'🪄',color:'#9a86b8'}],
  extra:{},
- home:['greet','quick','calendar','todo','upcoming','money','water','streak','food','goals','pinned'],waterGoal:8,budgets:{},
+ home:['greet','quote','quick','habits','calendar','todo','upcoming','money','water','streak','food','goals','pinned'],waterGoal:8,budgets:{},habits:['อ่านหนังสือ 15 นาที','ออกกำลังกาย','นอนก่อนเที่ยงคืน'],
  journalSecs:['เรื่องราววันนี้','ความรู้สึก','สิ่งที่อยากจำ'],
  todoCats:['เรียน','งาน','ส่วนตัว'],
  meals:['มื้อเช้า','มื้อกลางวัน','มื้อเย็น','ของว่าง'],
@@ -283,7 +285,7 @@ const DEFCFG={id:'config',kind:'config',name:'ฉันเอง',
  statShow:['money','food','todo','journal','goals'],
  theme:{acc:'#c46fd9',bg:'#fdeef3',mode:'auto',font:'Sarabun',size:16,style:'fantasy'},
  general:{cur:'฿',datefmt:'be',week:0,lang:'th',notify:false}};
-const WIDGETS={greet:'ชื่อและวันที่',quick:'ปุ่มเพิ่มเร็ว',upcoming:'ใกล้ถึงกำหนด',water:'ดื่มน้ำ',streak:'บันทึกต่อเนื่อง',calendar:'ปฏิทิน',todo:'To do วันนี้',money:'ยอดเงิน',food:'อาหารวันนี้',goals:'เป้าหมาย',pinned:'รายการปักหมุด'};
+const WIDGETS={greet:'ชื่อและวันที่',quote:'ข้อความประจำวัน',habits:'นิสัยดีวันนี้',quick:'ปุ่มเพิ่มเร็ว',upcoming:'ใกล้ถึงกำหนด',water:'ดื่มน้ำ',streak:'บันทึกต่อเนื่อง',calendar:'ปฏิทิน',todo:'To do วันนี้',money:'ยอดเงิน',food:'อาหารวันนี้',goals:'เป้าหมาย',pinned:'รายการปักหมุด'};
 const FTYPES={text:'ข้อความสั้น',long:'ข้อความยาว',number:'ตัวเลข',money:'จำนวนเงิน',date:'วันที่',time:'เวลา',datetime:'วันและเวลา',check:'Checkbox',select:'ตัวเลือก',rating:'คะแนน (ดาว)',tags:'แท็ก',image:'รูปภาพ',file:'ไฟล์แนบ',subtasks:'รายการย่อย'};
 
 /* =========================================================
@@ -305,7 +307,7 @@ async function flush(id){
  if(redo[id]){redo[id]=0;flush(id)}else if(!Object.values(fly).some(Boolean)&&!Object.keys(tmr).length)status('ok')}
 function status(s){$('#st').textContent={ok:'☁️ บันทึกแล้ว',wait:'⏳ กำลังบันทึก',local:'📱 ในเครื่องนี้',load:'⏳ กำลังโหลด',err:'⚠️ บันทึกไม่สำเร็จ',full:'⚠️ พื้นที่เต็ม'}[s]||''}
 function cfg(){let c=recs.get('config');if(!c){c=structuredClone(DEFCFG);recs.set('config',c)}return c}
-function fixCfg(){const c=cfg();if(!c.v3){c.v3=1;c.theme.style='fantasy';if(c.theme.acc==='#e8739a')c.theme.acc='#c46fd9';if(c.theme.font==='Mitr')c.theme.font='Sarabun';const OLD={home:'🏠',journal:'📔',todo:'✅',food:'🍱',money:'💰',goals:'🎯',stats:'📊','c-wish':'🛍️',prefs:'⚙️'};(c.menus||[]).forEach(m=>{const d=DEFCFG.menus.find(x=>x.id===m.id);if(d&&OLD[m.id]===m.icon){m.icon=d.icon;m.color=d.color}})}if(!c.v2){c.v2=1;if(c.home)c.home=[...new Set([c.home[0]||'greet','quick',...c.home.slice(1),'upcoming','water','streak'])]}for(const k in DEFCFG)if(!(k in c))c[k]=structuredClone(DEFCFG[k]);for(const k in DEFCFG.theme)if(!(k in (c.theme||(c.theme={}))))c.theme[k]=DEFCFG.theme[k];for(const k in DEFCFG.general)if(!(k in c.general))c.general[k]=DEFCFG.general[k]}
+function fixCfg(){const c=cfg();if(!c.v4){c.v4=1;if(!c.habits)c.habits=['อ่านหนังสือ 15 นาที','ออกกำลังกาย','นอนก่อนเที่ยงคืน'];if(c.home&&!c.home.includes('habits')){const i=Math.max(0,c.home.indexOf('quick'));c.home.splice(i+1,0,'habits');c.home.splice(1,0,'quote')}}if(!c.v3){c.v3=1;c.theme.style='fantasy';if(c.theme.acc==='#e8739a')c.theme.acc='#c46fd9';if(c.theme.font==='Mitr')c.theme.font='Sarabun';const OLD={home:'🏠',journal:'📔',todo:'✅',food:'🍱',money:'💰',goals:'🎯',stats:'📊','c-wish':'🛍️',prefs:'⚙️'};(c.menus||[]).forEach(m=>{const d=DEFCFG.menus.find(x=>x.id===m.id);if(d&&OLD[m.id]===m.icon){m.icon=d.icon;m.color=d.color}})}if(!c.v2){c.v2=1;if(c.home)c.home=[...new Set([c.home[0]||'greet','quick',...c.home.slice(1),'upcoming','water','streak'])]}for(const k in DEFCFG)if(!(k in c))c[k]=structuredClone(DEFCFG[k]);for(const k in DEFCFG.theme)if(!(k in (c.theme||(c.theme={}))))c.theme[k]=DEFCFG.theme[k];for(const k in DEFCFG.general)if(!(k in c.general))c.general[k]=DEFCFG.general[k]}
 const saveCfg=()=>put(cfg());
 const all=k=>[...recs.values()].filter(r=>r.kind===k&&!r.deleted);
 const menu=id=>cfg().menus.find(m=>m.id===id);
@@ -366,8 +368,8 @@ function fieldHTML(f,v){const L=`<label class="fl" for="f_${esc(f.k)}">${esc(f.l
  switch(f.type){
   case 'long':return `<div class="fd">${L}<textarea ${id}>${esc(v)}</textarea></div>`;
   case 'number':case 'money':return `<div class="fd">${L}<input ${id} type="number" step="any" inputmode="decimal" value="${esc(v)}"></div>`;
-  case 'date':return `<div class="fd">${L}<div class="row2" style="grid-template-columns:minmax(0,1fr) auto"><input ${id} class="dt" inputmode="numeric" maxlength="10" placeholder="วว/ดด/${cfg().general.datefmt==='be'?'2569':'2026'}" value="${esc(toDisp(v))}"><button type="button" class="btn ghost sm" data-a="dtoday" data-k="${k}">วันนี้</button></div></div>`;
-  case 'time':return `<div class="fd">${L}<div class="row2" style="grid-template-columns:minmax(0,1fr) auto"><input ${id} class="tm" inputmode="numeric" maxlength="5" placeholder="ชช:นน เช่น 14:30" value="${esc(v)}"><button type="button" class="btn ghost sm" data-a="tnow" data-k="${k}">ตอนนี้</button></div></div>`;
+  case 'date':return `<div class="fd">${L}<div class="dtw"><input ${id} class="dt" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="วว/ดด/${cfg().general.datefmt==='be'?'2569':'2026'}" value="${esc(toDisp(v))}"><label class="btn ghost dtp" aria-label="เลือกจากปฏิทิน">📅<input type="date" data-dtp="${k}" value="${esc(v)}" tabindex="-1"></label></div><div class="chips" style="margin-top:6px">${[['วันนี้',0],['เมื่อวาน',-1],['พรุ่งนี้',1],['+7 วัน',7],['ล้าง','x']].map(([l,n])=>`<button type="button" class="chip" data-a="dq" data-k="${k}" data-n="${n}" style="min-height:32px;padding:4px 12px">${l}</button>`).join('')}</div></div>`;
+  case 'time':return `<div class="fd">${L}<div class="row2" style="grid-template-columns:minmax(0,1fr) auto"><input ${id} class="tm" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ชช:นน เช่น 14:30" value="${esc(v)}"><button type="button" class="btn ghost sm" data-a="tnow" data-k="${k}">ตอนนี้</button></div></div>`;
   case 'datetime':return `<div class="fd">${L}<input ${id} type="datetime-local" value="${esc(v)}"></div>`;
   case 'color':return `<div class="fd">${L}<input ${id} type="color" value="${esc(col(v))}"></div>`;
   case 'check':return `<label class="ck fd"><input type="checkbox" data-k="${k}" ${v?'checked':''}> ${esc(f.label)}</label>`;
@@ -379,7 +381,7 @@ function fieldHTML(f,v){const L=`<label class="fl" for="f_${esc(f.k)}">${esc(f.l
   default:return `<div class="fd">${L}<input ${id} value="${esc(v)}"></div>`}}
 const ARR=['image','file','subtasks'];
 function toDisp(v){if(!v||!/^\d{4}-\d{2}-\d{2}$/.test(v))return v||'';const[y,m,d]=v.split('-');return `${d}/${m}/${cfg().general.datefmt==='be'?+y+543:y}`}
-function parseD(t){t=(t||'').trim();if(!t)return'';const p=t.split(/[\/\-. ]/).map(Number);if(p.length!==3||p.some(isNaN))return null;let[d,m,y]=p;if(y<100)y+=cfg().general.datefmt==='be'?2500:2000;if(y>2400)y-=543;const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1||dt.getDate()!==d)return null;return ymd(dt)}
+function parseD(t){t=(t||'').trim();if(!t)return'';if(/^\d{8}$/.test(t))t=t.slice(0,2)+'/'+t.slice(2,4)+'/'+t.slice(4);else if(/^\d{6}$/.test(t))t=t.slice(0,2)+'/'+t.slice(2,4)+'/'+t.slice(4);const p=t.split(/[\/\-. ]/).map(Number);if(p.length!==3||p.some(isNaN))return null;let[d,m,y]=p;if(y<100)y+=cfg().general.datefmt==='be'?2500:2000;if(y>2400)y-=543;const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1||dt.getDate()!==d)return null;return ymd(dt)}
 function parseT(t){t=(t||'').trim();if(!t)return'';const m=t.match(/^(\d{1,2})[:.]?(\d{2})$/);if(!m||+m[1]>23||+m[2]>59)return null;return pad(+m[1])+':'+m[2]}
 function openForm(o){
  F={o,vals:{}};const r=o.rec||{};
@@ -418,18 +420,26 @@ const foodForm=r=>openForm({title:r?'แก้ไขอาหาร':'เพิ�
 let F_MEAL='';
 const goalForm=r=>openForm({title:r?'แก้ไขเป้าหมาย':'เพิ่มเป้าหมาย',fields:goalFields(),rec:r,def:{start:TODAY(),mode:AUTO},onSave:saver(r,{id:uid(),kind:'goal',log:[]})});
 const accForm=r=>openForm({title:r?'แก้ไขบัญชี':'เพิ่มบัญชี',fields:accFields(),rec:r,meta:false,def:{icon:'👛',init:0},onSave:v=>{if(!v.name){toast('ตั้งชื่อบัญชีก่อนนะ');return false}saver(r,{id:uid(),kind:'account'})(v)}});
-function txForm(r,type){type=r?.type||type;const accs=all('account');if(!accs.length){toast('สร้างบัญชีหรือกระเป๋าเงินก่อนนะ');accForm();return}
+function txForm(r,type,dd){type=r?.type||type;const accs=all('account');if(!accs.length){toast('สร้างบัญชีหรือกระเป๋าเงินก่อนนะ');accForm();return}
  const ao=accs.map(a=>({v:a.id,l:`${a.icon||''} ${a.name}`}));
  const fs=[{k:'amt',label:'จำนวนเงิน',type:'money'},{k:'acc',label:type==='tr'?'จากบัญชี':'บัญชี',type:'select',opts:ao,req:1}];
  fs.push(type==='tr'?{k:'to',label:'ไปบัญชี',type:'select',opts:ao,req:1}:{k:'cat',label:'หมวดหมู่',type:'select',opts:cfg().finCats[type]});
  fs.push({k:'date',label:'วันที่',type:'date'},{k:'time',label:'เวลา',type:'time'},{k:'note',label:'รายละเอียด / หมายเหตุ',type:'long'},{k:'img',label:'รูป / สลิป',type:'image'},...extra('money'));
- openForm({title:(r?'แก้ไข: ':'')+{in:'เพิ่มเงิน',out:'ลดเงิน',tr:'โอนเงินระหว่างบัญชี'}[type],fields:fs,rec:r,meta:false,btns:type==='tr'?'':`<button type="button" class="btn ghost" data-a="txcat" data-v="${type}">✏️ แก้หมวดหมู่</button>`,def:{date:TODAY(),time:nowTime(),acc:ml.acc||accs[0].id,to:(accs[1]||accs[0]).id},
+ openForm({title:(r?'แก้ไข: ':'')+{in:'เพิ่มเงิน',out:'ลดเงิน',tr:'โอนเงินระหว่างบัญชี'}[type],fields:fs,rec:r,meta:false,btns:type==='tr'?'':`<button type="button" class="btn ghost" data-a="txcat" data-v="${type}">✏️ แก้หมวดหมู่</button>`,def:{date:dd||(mtab==='cal'&&calDay)||TODAY(),time:nowTime(),acc:ml.acc||accs[0].id,to:(accs[1]||accs[0]).id},
   onSave:v=>{if(!(num(v.amt)>0)){toast('ใส่จำนวนเงินก่อนนะ');return false}if(type==='tr'&&v.acc===v.to){toast('เลือกบัญชีปลายทางคนละบัญชี');return false}put(Object.assign(r||{id:uid(),kind:'tx',type},v))}})}
 const accOpts=()=>all('account').map(a=>({v:a.id,l:`${a.icon||''} ${a.name}`}));
 const recForm=r=>openForm({title:r?'แก้ไขรายการประจำ':'เพิ่มรายการประจำ',fields:[{k:'name',label:'ชื่อ เช่น ค่าหอ, Netflix',type:'text'},{k:'type',label:'ประเภท',type:'select',opts:[{v:'out',l:'รายจ่าย'},{v:'in',l:'รายรับ'}],req:1},{k:'amt',label:'จำนวนเงิน',type:'money'},{k:'day',label:'ทุกวันที่ (1-31)',type:'number'},{k:'acc',label:'บัญชี',type:'select',opts:accOpts(),req:1},{k:'cat',label:'หมวดหมู่',type:'select',opts:[...new Set([...cfg().finCats.out,...cfg().finCats.in])]},{k:'paused',label:'พักไว้ก่อน',type:'check'}],rec:r,meta:false,def:{type:'out',day:1,acc:all('account')[0]?.id},onSave:v=>{if(!v.name||!(num(v.amt)>0)){toast('ใส่ชื่อและจำนวนเงินก่อนนะ');return false}v.day=Math.min(31,Math.max(1,num(v.day)||1));saver(r,{id:uid(),kind:'rec'})(v)}});
 const tplForm=r=>openForm({title:r?'แก้ไขปุ่มลัด':'เพิ่มปุ่มลัด',fields:[{k:'name',label:'ชื่อปุ่ม เช่น กาแฟ',type:'text'},{k:'type',label:'ประเภท',type:'select',opts:[{v:'out',l:'รายจ่าย'},{v:'in',l:'รายรับ'}],req:1},{k:'amt',label:'จำนวนเงิน',type:'money'},{k:'acc',label:'บัญชี',type:'select',opts:accOpts(),req:1},{k:'cat',label:'หมวดหมู่',type:'select',opts:[...new Set([...cfg().finCats.out,...cfg().finCats.in])]}],rec:r,meta:false,def:{type:'out',acc:all('account')[0]?.id},onSave:v=>{if(!v.name||!(num(v.amt)>0)){toast('ใส่ชื่อและจำนวนเงินก่อนนะ');return false}saver(r,{id:uid(),kind:'tpl'})(v)}});
 const jarForm=r=>openForm({title:r?'แก้ไขกระปุก':'กระปุกออมเงินใหม่',fields:[{k:'name',label:'ออมเพื่อ...',type:'text'},{k:'icon',label:'ไอคอน',type:'text'},{k:'target',label:'เป้าหมาย (บาท)',type:'money'},{k:'end',label:'อยากได้ภายในวันที่',type:'date'},{k:'note',label:'หมายเหตุ',type:'long'}],rec:r,def:{icon:'🐷'},onSave:v=>{if(!v.name){toast('ตั้งชื่อกระปุกก่อนนะ');return false}saver(r,{id:uid(),kind:'jar',log:[]})(v)}});
 const debtForm=r=>openForm({title:r?'แก้ไขยืม-คืน':'บันทึกยืม-คืน',fields:[{k:'dir',label:'ใครยืมใคร',type:'select',opts:['ให้เขายืม','เรายืมเขา'],req:1},{k:'person',label:'ชื่อคน',type:'text'},{k:'amt',label:'จำนวนเงิน',type:'money'},{k:'date',label:'วันที่ยืม',type:'date'},{k:'due',label:'นัดคืนวันที่',type:'date'},{k:'note',label:'เรื่องอะไร',type:'text'},{k:'img',label:'รูป / สลิป',type:'image'}],rec:r,meta:false,def:{dir:'ให้เขายืม',date:TODAY()},onSave:v=>{if(!v.person||!(num(v.amt)>0)){toast('ใส่ชื่อและจำนวนเงินก่อนนะ');return false}saver(r,{id:uid(),kind:'debt',pays:[]})(v)}});
+const MTPL={'':{n:'',i:'📁',f:[{k:'title',label:'หัวข้อ',type:'text'},{k:'date',label:'วันที่',type:'date'},{k:'detail',label:'รายละเอียด',type:'long'},{k:'photo',label:'รูปภาพ',type:'image'}]},
+ health:{n:'สุขภาพ',i:'💪',f:[{k:'date',label:'วันที่',type:'date'},{k:'weight',label:'น้ำหนัก (กก.)',type:'number'},{k:'sleep',label:'นอน (ชั่วโมง)',type:'number'},{k:'ex',label:'ออกกำลังกาย',type:'text'},{k:'mins',label:'นาทีที่ออกกำลัง',type:'number'},{k:'feel',label:'ความสดชื่น',type:'rating'},{k:'note',label:'บันทึก',type:'long'}]},
+ note:{n:'สมุดโน้ต',i:'📒',f:[{k:'title',label:'ชื่อโน้ต',type:'text'},{k:'book',label:'สมุด',type:'select',opts:['ทั่วไป','ไอเดีย','เรียน','งาน']},{k:'body',label:'เนื้อหา',type:'long'},{k:'files',label:'รูป / ไฟล์',type:'file'},{k:'tags',label:'แท็ก',type:'tags'}]},
+ study:{n:'การเรียน',i:'🎓',f:[{k:'title',label:'รายวิชา / งาน',type:'text'},{k:'kind',label:'ประเภท',type:'select',opts:['งาน/การบ้าน','สอบ','ตารางเรียน','คะแนน','โน้ต']},{k:'date',label:'วันที่ / กำหนดส่ง',type:'date'},{k:'time',label:'เวลา',type:'time'},{k:'score',label:'คะแนน',type:'number'},{k:'done',label:'เสร็จแล้ว',type:'check'},{k:'note',label:'รายละเอียด',type:'long'},{k:'files',label:'ไฟล์',type:'file'}]},
+ movie:{n:'หนัง & ซีรีส์',i:'🎬',f:[{k:'title',label:'ชื่อเรื่อง',type:'text'},{k:'kind',label:'ประเภท',type:'select',opts:['หนัง','ซีรีส์','อนิเมะ','สารคดี']},{k:'status',label:'สถานะ',type:'select',opts:['อยากดู','กำลังดู','ดูจบแล้ว']},{k:'rate',label:'ให้คะแนน',type:'rating'},{k:'where',label:'ดูที่ไหน',type:'text'},{k:'review',label:'รีวิวสั้น ๆ',type:'long'},{k:'poster',label:'รูป',type:'image'}]},
+ book:{n:'หนังสือที่อ่าน',i:'📚',f:[{k:'title',label:'ชื่อหนังสือ',type:'text'},{k:'author',label:'ผู้เขียน',type:'text'},{k:'status',label:'สถานะ',type:'select',opts:['อยากอ่าน','กำลังอ่าน','อ่านจบแล้ว']},{k:'rate',label:'ให้คะแนน',type:'rating'},{k:'quote',label:'ประโยคที่ชอบ',type:'long'},{k:'cover',label:'ปก',type:'image'}]},
+ trip:{n:'ท่องเที่ยว',i:'✈️',f:[{k:'title',label:'ทริป / สถานที่',type:'text'},{k:'date',label:'วันเดินทาง',type:'date'},{k:'end',label:'วันกลับ',type:'date'},{k:'budget',label:'งบ',type:'money'},{k:'plan',label:'แผน / ของที่ต้องเตรียม',type:'subtasks'},{k:'memo',label:'ความทรงจำ',type:'long'},{k:'photos',label:'รูป',type:'image'}]},
+ skin:{n:'สกินแคร์ & บิวตี้',i:'🧴',f:[{k:'name',label:'ชื่อสินค้า',type:'text'},{k:'step',label:'ขั้นตอน',type:'select',opts:['ล้างหน้า','โทนเนอร์','เซรั่ม','มอยส์เจอไรเซอร์','กันแดด','มาสก์','เมคอัพ','เส้นผม']},{k:'open',label:'วันที่เปิดใช้',type:'date'},{k:'exp',label:'หมดอายุ',type:'date'},{k:'price',label:'ราคา',type:'money'},{k:'rate',label:'ชอบแค่ไหน',type:'rating'},{k:'photo',label:'รูป',type:'image'}]}};
 const customForm=(m,r)=>openForm({title:`${r?'แก้ไข':'เพิ่ม'} · ${m.name}`,fields:fieldsOf(m.id),rec:r,onSave:saver(r,{id:uid(),kind:m.id})});
 function openRec(r){if(!r)return;const k=r.kind;
  if(k==='journal'){jDate=r.date;closeSheet();go('journal');return}
@@ -463,12 +473,15 @@ const W={
  money:()=>{const a=all('account'),tot=a.reduce((s,x)=>s+accBal(x.id),0),m=TODAY().slice(0,7),tx=all('tx').filter(t=>t.date?.startsWith(m));return card('ยอดเงิน',`<div class="grid3"><div class="stat"><b>${kmoney(tot)}</b><span>ยอดรวม</span></div><div class="stat"><b class="in-c">${kmoney(sum(tx.filter(t=>t.type==='in'),'amt'))}</b><span>รับเดือนนี้</span></div><div class="stat"><b class="out-c">${kmoney(sum(tx.filter(t=>t.type==='out'),'amt'))}</b><span>จ่ายเดือนนี้</span></div></div>${tplBar()}${recDue().length?`<p class="note" style="text-align:center">🔔 มีรายการประจำถึงกำหนด ${recDue().length} รายการ</p>`:''}`,'money')},
  food:()=>{const f=all('food').filter(x=>x.date===TODAY());return card('อาหารวันนี้',`<div class="grid2"><div class="stat"><b>${fmtN(sum(f,'kcal'))}</b><span>kcal · ${f.length} รายการ</span></div><div class="stat"><b>${fmtN(sum(f,'p'))}/${fmtN(sum(f,'c'))}/${fmtN(sum(f,'f'))}</b><span>โปรตีน/คาร์บ/ไขมัน (g)</span></div></div>`,'food')},
  goals:()=>{const g=all('goal').filter(x=>!x.done&&!x.archived);return card('เป้าหมาย',g.length?g.slice(0,4).map(x=>`<button class="body" data-a="open" data-id="${x.id}"><b>${esc(x.name)}</b>${pbar(goalPct(x),mcolor('goals'))}</button>`).join(''):'<p class="empty">ยังไม่มีเป้าหมาย</p>','goals')},
- quick:()=>`<div class="card"><div class="grid2" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[['todo','✅','To do'],['out','💸','จ่ายเงิน'],['food','🍱','อาหาร'],['journal','📝','บันทึก']].map(([k,i,l])=>`<button class="stat" data-a="quick" data-v="${k}" style="cursor:pointer;background:none"><b style="font-size:1.6rem">${i}</b><span>+ ${l}</span></button>`).join('')}</div></div>`,
+ quick:()=>`<div class="card"><div class="grid2" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[['todo','✨','To do'],['out','💸','จ่าย'],['food','🍰','อาหาร'],['journal','📖','บันทึก']].map(([k,i,l])=>`<button class="stat" data-a="quick" data-v="${k}" style="cursor:pointer;background:none;padding:10px 4px"><b style="font-size:1.6rem">${i}</b><span style="white-space:nowrap">${l}</span></button>`).join('')}</div></div>`,
  water:()=>{const n=num(recs.get('w'+TODAY().replace(/-/g,''))?.n),g=num(cfg().waterGoal||8);return card(`💧 ดื่มน้ำวันนี้ ${n}/${g} แก้ว`,`<div class="chips">${[...Array(g)].map((_,i)=>`<button class="chip" data-a="water" data-i="${i+1}" style="font-size:1.3rem;padding:4px 8px;${i<n?'':'opacity:.3;filter:grayscale(1)'}" aria-label="แก้วที่ ${i+1}">🥛</button>`).join('')}</div>`)},
  streak:()=>{const s=streak();return card('🔥 บันทึกต่อเนื่อง',`<div class="stat"><b>${s} วัน</b><span>${s?'เขียนต่อไปนะ อย่าให้ขาด!':'เริ่มเขียนบันทึกวันนี้กันเถอะ'}</span></div>`)},
  upcoming:()=>{const t=TODAY(),L=[...all('todo').filter(x=>!x.done&&x.due&&x.due>=t).map(x=>({d:x.due,l:'✅ '+x.title,id:x.id})),...all('goal').filter(g=>!g.done&&g.end&&g.end>=t).map(g=>({d:g.end,l:'🎯 '+g.name,id:g.id}))].sort((a,b)=>a.d.localeCompare(b.d)).slice(0,5);
   return card('⏳ ใกล้ถึงกำหนด',L.length?L.map(x=>{const n=Math.round((new Date(x.d)-new Date(t))/864e5);return `<button class="body item" data-a="open" data-id="${x.id}"><span style="flex:1"><b>${esc(x.l)}</b><span class="meta">${fdate(x.d)}</span></span><span class="amt ${n<=1?'out-c':''}">${n===0?'วันนี้':n===1?'พรุ่งนี้':'อีก '+n+' วัน'}</span></button>`}).join(''):'<p class="empty">ไม่มีงานใกล้กำหนด</p>')},
+ habits:()=>{const H=cfg().habits||[],id='h'+TODAY().replace(/-/g,''),done=recs.get(id)?.done||[];return card(`🌱 นิสัยดีวันนี้ ${done.filter(x=>H.includes(x)).length}/${H.length}`,(H.length?`<div class="chips">${H.map(h=>{const on=done.includes(h);return `<button class="chip ${on?'on':''}" data-a="habit" data-v="${esc(h)}">${on?'✓ ':''}${esc(h)}${habitStreak(h)>1?` · 🔥${habitStreak(h)}`:''}</button>`}).join('')}</div>`:'<p class="empty">ยังไม่มีนิสัยที่ติดตาม</p>')+'<div class="acts"><button class="btn ghost sm" data-a="lists" data-v="habits">✏️ แก้รายการ</button></div>')},
+ quote:()=>{const Q=['ค่อย ๆ ไปก็ถึงได้ ไม่ต้องรีบเท่าใคร','วันนี้ทำได้แค่นิดเดียวก็ยังดีกว่าไม่ได้ทำ','ดูแลตัวเองให้ดี เหมือนที่ดูแลคนที่รัก','ความสำเร็จใหญ่ ๆ เริ่มจากนิสัยเล็ก ๆ ทุกวัน','พักได้ แต่อย่าเลิก','เก็บเงินวันนี้ เพื่อความฝันวันหน้า','เหนื่อยก็พัก แล้วค่อยลุกขึ้นใหม่','อย่าลืมขอบคุณตัวเองที่พยายามมาถึงตรงนี้','ทุกวันคือหน้ากระดาษใหม่ เขียนให้สวยนะ','ใจดีกับตัวเองบ้างก็ได้','สิ่งที่ทำซ้ำทุกวัน คือสิ่งที่เราจะเป็น','ความฝันไม่มีวันหมดอายุ','ยิ้มเข้าไว้ วันนี้ต้องเป็นวันที่ดี','ไม่ต้องสมบูรณ์แบบ แค่ดีขึ้นกว่าเมื่อวาน'];const d=Math.floor(Date.now()/864e5);return `<div class="card" style="text-align:center"><p style="margin:0;font-size:1.1rem;font-family:var(--hfont,inherit)">“${Q[d%Q.length]}”</p><p class="note">✨ ข้อความประจำวัน</p></div>`},
  pinned:()=>{const p=[...recs.values()].filter(r=>r.pinned&&!r.deleted&&r.kind!=='config');return p.length?card('📌 ปักหมุด',p.map(r=>`<button class="body item" data-a="open" data-id="${r.id}"><b>${esc(kmenu(r.kind)?.icon||'')} ${esc(title(r))}</b></button>`).join('')):''}};
+function habitStreak(h){let n=0,d=new Date();const has=k=>(recs.get('h'+k.replace(/-/g,''))?.done||[]).includes(h);if(!has(ymd(d)))d=addDays(d,-1);while(has(ymd(d))){n++;d=addDays(d,-1)}return n}
 function streak(){let n=0,d=new Date();const has=k=>{const j=recs.get(jid(k));return j&&!j.deleted&&(textOf(j).trim()||j.mood)};if(!has(ymd(d)))d=addDays(d,-1);while(has(ymd(d))){n++;d=addDays(d,-1)}return n}
 function pHome(){return cfg().home.map(k=>W[k]?W[k]():'').join('')}
 
@@ -546,14 +559,14 @@ function insights(){const now=new Date(),m=ym(now),pm=ym(new Date(now.getFullYea
   `🌱 วันที่ไม่จ่ายเลยเดือนนี้ <b>${zero}</b> วัน`].filter(Boolean);
  return card('💡 ข้อสังเกตเดือนนี้',tips.map(x=>`<p style="margin:6px 0">${x}</p>`).join(''))}
 /* ปฏิทินการจ่าย (heatmap) */
-let calDay='';
+let calDay=TODAY();
 function mCal(){const y=calM.getFullYear(),mo=calM.getMonth(),ws=+cfg().general.week,first=(new Date(y,mo,1).getDay()-ws+7)%7,n=new Date(y,mo+1,0).getDate(),O=all('tx').filter(t=>t.type==='out'),by={};
  O.forEach(t=>by[t.date]=(by[t.date]||0)+num(t.amt));const mx=Math.max(1,...Object.entries(by).filter(([k])=>k.startsWith(`${y}-${pad(mo+1)}`)).map(e=>e[1]));
  let g=`<div class="calnav"><button class="ib" data-a="calm" data-d="-1" aria-label="เดือนก่อน">‹</button><b>${MONF[mo]} ${yr(y)}</b><button class="ib" data-a="calm" data-d="1" aria-label="เดือนถัดไป">›</button></div><div class="cal">`;
  for(let i=0;i<7;i++)g+=`<span class="dw">${DOW[(i+ws)%7]}</span>`;g+='<span></span>'.repeat(first);
  for(let d=1;d<=n;d++){const k=`${y}-${pad(mo+1)}-${pad(d)}`,v=by[k]||0,a=v?.15+.85*v/mx:0;g+=`<button data-a="cday" data-d="${k}" class="${k===calDay?'sel':''}" style="${v?`background:color-mix(in srgb,var(--out) ${Math.round(a*100)}%,var(--card));${a>.55?'color:#fff;':''}`:''}">${d}${v?`<span class="dots" style="font-size:.55rem;bottom:4%">${kmoney(v)}</span>`:''}</button>`}
  const L=calDay?all('tx').filter(t=>t.date===calDay).sort(byDT):[];
- return card('🗓️ ปฏิทินการใช้เงิน',g+'</div><p class="note">สีเข้ม = วันที่จ่ายเยอะ · แตะวันเพื่อดูรายการ</p>')+(calDay?card(fdate(calDay),L.map(txRow).join('')||'<p class="empty">ไม่มีรายการ วันนี้ไม่ได้ใช้เงินเลย 🌱</p>'):'')}
+ const io=L.filter(t=>t.type!=='tr');return card('🗓️ ปฏิทินการใช้เงิน',g+'</div><p class="note">สีเข้ม = วันที่จ่ายเยอะ · แตะวันเพื่อดูและเพิ่มรายการของวันนั้น</p>')+(calDay?card(`📅 ${fdate(calDay)}`,`<div class="acts3" style="margin:0 0 10px"><button class="btn in sm" data-a="txnew" data-v="in" data-d="${calDay}">＋ เพิ่มเงิน</button><button class="btn out sm" data-a="txnew" data-v="out" data-d="${calDay}">－ ลดเงิน</button><button class="btn ghost sm" data-a="txnew" data-v="tr" data-d="${calDay}">⇄ โอน</button></div>${io.length?`<p class="note">รับ ${esc(money(sum(io.filter(t=>t.type==='in'),'amt')))} · จ่าย ${esc(money(sum(io.filter(t=>t.type==='out'),'amt')))}</p>`:''}${L.map(txRow).join('')||'<p class="empty">ยังไม่มีรายการวันนี้ 🌱</p>'}`):'')}
 /* รายการประจำ + รายการโปรด */
 const recDue=()=>{const t=new Date(),m=ym(t);return all('rec').filter(r=>!r.paused&&r.last!==m&&t.getDate()>=num(r.day||1))};
 function recDueBanner(){const d=recDue();return d.length?`<div class="banner"><span>🔔 รายการประจำถึงกำหนด ${d.length} รายการ (${esc(money(d.reduce((a,r)=>a+(r.type==='in'?0:num(r.amt)),0)))})</span><button class="btn sm" data-a="recall">บันทึกทั้งหมด</button></div>`:''}
@@ -666,7 +679,7 @@ function pPrefs(){const c=cfg(),t=c.theme,g=c.general,hw=[...c.home,...Object.ke
   <div class="set"><label>วันเริ่มสัปดาห์</label>${sel('general.week',[[0,'วันอาทิตย์'],[1,'วันจันทร์']],g.week)}</div>
   <div class="set"><label>เขตเวลา</label><input value="${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)} (ตามเครื่อง)" disabled></div>
   <div class="set"><label>การแจ้งเตือน</label><label class="ck"><input type="checkbox" data-set="general.notify" ${g.notify?'checked':''}> เตือน To do ที่ครบกำหนด</label></div><p class="note">การแจ้งเตือนจริงจะทำงานในเวอร์ชันแอปบนมือถือ (ตอนนี้บันทึกค่าไว้ก่อน)</p>`)+
- card('🏷️ หมวดหมู่ย่อย',`<div class="chips">${[['journalSecs','หัวข้อบันทึก'],['todoCats','หมวด To do'],['meals','มื้ออาหาร'],['finCats.in','หมวดรายรับ'],['finCats.out','หมวดรายจ่าย']].map(([k,l])=>`<button class="chip" data-a="lists" data-v="${k}">✏️ ${l}</button>`).join('')}</div>`)+
+ card('🏷️ หมวดหมู่ย่อย',`<div class="chips">${[['habits','นิสัยที่ติดตาม'],['journalSecs','หัวข้อบันทึก'],['todoCats','หมวด To do'],['meals','มื้ออาหาร'],['finCats.in','หมวดรายรับ'],['finCats.out','หมวดรายจ่าย']].map(([k,l])=>`<button class="chip" data-a="lists" data-v="${k}">✏️ ${l}</button>`).join('')}</div>`)+
  card('💾 ข้อมูล',`<div class="chips"><button class="chip" data-a="backup">⬇ สำรองข้อมูล (.json)</button><label class="chip pickf">⬆ กู้คืน / นำเข้า<input type="file" accept=".json,application/json" data-imp></label><button class="chip" data-a="arcv">🗄️ Archive (${nA})</button><button class="chip" data-a="trash">🗑 ถังขยะ (${nT})</button><button class="chip" data-a="sample">ใส่ข้อมูลตัวอย่าง</button>${nS?`<button class="chip" data-a="unsample">ลบข้อมูลตัวอย่าง (${nS})</button>`:''}</div>
   <div class="acts"><button class="btn ghost sm" data-a="logout">ออกจากระบบ</button></div><p class="note">ข้อมูลซิงก์กับ Supabase ทุกเครื่องที่ล็อกอินบัญชีเดียวกัน · สำรองไฟล์เก็บไว้ด้วยก็อุ่นใจกว่า</p>`)}
 
@@ -690,7 +703,7 @@ addEventListener('hashchange',()=>{if(!$('#sheet').hidden)closeSheet();tf.sort=f
    ========================================================= */
 const getPath=p=>p.split('.').reduce((o,k)=>o[k],cfg());
 function setPath(p,v){const ks=p.split('.'),last=ks.pop(),o=ks.reduce((o,k)=>o[k],cfg());o[last]=v}
-const LNAME={journalSecs:'หัวข้อบันทึกรายวัน',todoCats:'หมวด To do',meals:'มื้ออาหาร','finCats.in':'หมวดรายรับ','finCats.out':'หมวดรายจ่าย'};
+const LNAME={habits:'นิสัยที่ติดตามทุกวัน',journalSecs:'หัวข้อบันทึกรายวัน',todoCats:'หมวด To do',meals:'มื้ออาหาร','finCats.in':'หมวดรายรับ','finCats.out':'หมวดรายจ่าย'};
 function openList(path){LE={path,arr:[...getPath(path)]};drawList()}
 function drawList(){openSheet('แก้ไข'+LNAME[LE.path],`${LE.arr.map((s,i)=>`<div class="sub"><input data-le="${i}" value="${esc(s)}"><button class="ib" data-a="lemove" data-i="${i}" data-d="-1" aria-label="ขึ้น">↑</button><button class="ib" data-a="lemove" data-i="${i}" data-d="1" aria-label="ลง">↓</button><button class="ib" data-a="ledel" data-i="${i}" aria-label="ลบ">×</button></div>`).join('')}
  <button class="btn ghost sm" data-a="leadd">+ เพิ่ม</button><p class="note">เปลี่ยนชื่อแล้ว ข้อมูลเก่าที่ใช้ชื่อเดิมจะย้ายมาชื่อใหม่ให้อัตโนมัติ</p><div class="acts"><button class="btn" data-a="lesave">บันทึก</button></div>`)}
@@ -722,10 +735,11 @@ function sample(){const D=n=>ymd(addDays(new Date(),n)),S={sample:true},P=o=>{co
    ========================================================= */
 const A={
  close:closeSheet,
- dtoday:b=>{const el=$(`[data-k="${CSS.escape(b.dataset.k)}"]`,$('#ff'));el.value=toDisp(TODAY())},
+ dq:b=>{const el=$(`input[data-k="${CSS.escape(b.dataset.k)}"]`,$('#ff')),n=b.dataset.n;el.value=n==='x'?'':toDisp(ymd(addDays(new Date(),+n)));el.style.borderColor=''},
  tnow:b=>{$(`[data-k="${CSS.escape(b.dataset.k)}"]`,$('#ff')).value=nowTime()},
  gdone:b=>{const g=recs.get(b.dataset.id);g.done=!g.done;g.doneAt=g.done?TODAY():'';put(g);render();if(g.done){burst();toast('สำเร็จแล้ว! เก่งมาก 🎉')}},
  txcat:b=>{const keep=F;const type=b.dataset.v;const name=prompt2(type,keep)},
+ habit:b=>{const id='h'+TODAY().replace(/-/g,''),r=recs.get(id)||{id,kind:'habit',date:TODAY(),done:[]},v=b.dataset.v;r.done=r.done.includes(v)?r.done.filter(x=>x!==v):[...r.done,v];put(r);render();if(r.done.includes(v)&&(cfg().habits||[]).every(h=>r.done.includes(h))){burst();toast('ครบทุกนิสัยวันนี้! 🌱')}},
  water:b=>{const id='w'+TODAY().replace(/-/g,''),r=recs.get(id)||{id,kind:'water',date:TODAY(),n:0},i=+b.dataset.i;r.n=r.n===i?i-1:i;put(r);render();if(r.n>=num(cfg().waterGoal||8))toast('ดื่มน้ำครบแล้ว 💧')},
  quick:b=>({todo:()=>todoForm(),out:()=>txForm(null,'out'),food:()=>{fDate=TODAY();F_MEAL='';foodForm()},journal:()=>{jDate=TODAY();go('journal')}})[b.dataset.v](),
  jmood:b=>{jSave(r=>r.mood=r.mood===b.dataset.v?'':b.dataset.v);render()},
@@ -733,7 +747,7 @@ const A={
  search:()=>{openSheet('ค้นหาทั้งหมด',`<input class="search" data-gq placeholder="พิมพ์คำที่ต้องการค้นหา..." autofocus><div id="gres" style="margin-top:10px"></div>`);setTimeout(()=>$('[data-gq]')?.focus(),50)},
  open:b=>openRec(recs.get(b.dataset.id)),
  new:b=>{const v=b.dataset.v;if(['rec','tpl'].includes(v)&&!all('account').length){toast('สร้างบัญชีก่อนนะ');accForm();return}({todo:()=>todoForm(),goal:()=>goalForm(),account:()=>accForm(),rec:()=>recForm(),tpl:()=>tplForm(),jar:()=>jarForm(),debt:()=>debtForm()})[v]()},
- cday:b=>{calDay=b.dataset.d;render()},dtab:b=>{dtab=b.dataset.v;render()},
+ cday:b=>{calDay=b.dataset.d;render();setTimeout(()=>$('#view .card:nth-of-type(n+4)')?.scrollIntoView({behavior:'smooth',block:'start'}),50)},dtab:b=>{dtab=b.dataset.v;render()},
  tpluse:b=>{const t=recs.get(b.dataset.id);put({id:uid(),kind:'tx',type:t.type,amt:t.amt,acc:t.acc,cat:t.cat,date:TODAY(),time:nowTime(),note:t.name});render();toast(`บันทึก ${t.name} ${money(t.amt)} แล้ว ⚡`)},
  recpay:b=>{payRec(recs.get(b.dataset.id));render();toast('บันทึกแล้ว')},
  recall:()=>{const d=recDue();d.forEach(payRec);render();toast(`บันทึก ${d.length} รายการแล้ว`)},
@@ -752,7 +766,7 @@ const A={
  fday:b=>{fDate=ymd(addDays(new Date(fDate+'T00:00'),+b.dataset.d));render()},
  fnew:b=>{F_MEAL=b.dataset.v;foodForm()},
  fgo:b=>{fDate=b.dataset.d;go('food')},
- txnew:b=>txForm(null,b.dataset.v),
+ txnew:b=>txForm(null,b.dataset.v,b.dataset.d),
  mtab:b=>{mtab=b.dataset.v;render()},mper:b=>{mp.unit=b.dataset.v;render()},
  mnav:b=>{const r=new Date(mp.ref),d=+b.dataset.d;if(mp.unit==='day')r.setDate(r.getDate()+d);else if(mp.unit==='year')r.setFullYear(r.getFullYear()+d);else{r.setDate(1);r.setMonth(r.getMonth()+d)}mp.ref=r;render()},
  mltype:b=>{ml.type=b.dataset.v;render()},
@@ -774,7 +788,7 @@ const A={
  subadd:b=>{F.vals[b.dataset.k].push({t:'',done:false});renderSubs(b.dataset.k);$$(`[data-subt="${CSS.escape(b.dataset.k)}"]`).pop()?.focus()},
  subdel:b=>{F.vals[b.dataset.k].splice(+b.dataset.i,1);renderSubs(b.dataset.k)},
  fatt:b=>{F.vals[b.dataset.k]=F.vals[b.dataset.k].filter(x=>x!==b.dataset.id);renderAtt(b.dataset.k)},
- fdel:()=>{const r=F.o.rec;r.deleted=Date.now();put(r);closeSheet();render();toast('ย้ายไปถังขยะแล้ว (กู้คืนได้ในตั้งค่า)')},
+ fdel:()=>{const r=F.o.rec;r.deleted=Date.now();put(r);closeSheet();render();toast('ลบแล้ว',()=>{delete r.deleted;put(r);render()})},
  cfyes:()=>{const f=CF;closeSheet();f&&f()},
  sample,
  unsample:()=>confirmSheet('ลบข้อมูลตัวอย่างทั้งหมด? (ข้อมูลที่เราใส่เองจะไม่หาย)','ลบเลย',()=>{[...recs.values()].filter(r=>r.sample).forEach(r=>drop(r.id));render();toast('ลบข้อมูลตัวอย่างแล้ว')}),
@@ -792,7 +806,7 @@ const A={
  mmove:b=>{const M=cfg().menus,i=+b.dataset.i,j=i+ +b.dataset.d;if(j<0||j>=M.length)return;[M[i],M[j]]=[M[j],M[i]];saveCfg();render()},
  mhide:b=>{const m=cfg().menus[+b.dataset.i];m.hidden=!m.hidden;saveCfg();render()},
  medit:b=>{const m=cfg().menus[+b.dataset.i];openForm({title:'แก้ไขเมนู',fields:[{k:'name',label:'ชื่อเมนู',type:'text'},{k:'icon',label:'ไอคอน (อีโมจิ 1 ตัว)',type:'text'},{k:'color',label:'สีประจำหมวด',type:'color'}],rec:{...m},meta:false,del:false,onSave:v=>{if(!v.name.trim()){toast('ตั้งชื่อก่อนนะ');return false}Object.assign(m,{name:v.name.trim(),icon:v.icon.trim()||'📁',color:v.color});saveCfg()}})},
- madd:()=>openForm({title:'สร้างเมนูใหม่',fields:[{k:'name',label:'ชื่อเมนู เช่น สุขภาพ, สมุดโน้ต, การเรียน',type:'text'},{k:'icon',label:'ไอคอน (อีโมจิ)',type:'text'},{k:'color',label:'สีประจำหมวด',type:'color'}],meta:false,def:{icon:'📁',color:'#8a7cf0'},onSave:v=>{if(!v.name.trim()){toast('ตั้งชื่อก่อนนะ');return false}const id='c-'+uid(),M=cfg().menus;M.splice(M.length-1,0,{id,name:v.name.trim(),icon:v.icon.trim()||'📁',color:v.color,custom:true,fields:[{k:'title',label:'หัวข้อ',type:'text'},{k:'date',label:'วันที่',type:'date'},{k:'detail',label:'รายละเอียด',type:'long'},{k:'photo',label:'รูปภาพ',type:'image'}]});saveCfg();setTimeout(()=>{openFields(id);toast('เมนูพร้อมแล้ว ปรับช่องข้อมูลได้เลย')},50)}}),
+ madd:()=>openForm({title:'สร้างเมนูใหม่',fields:[{k:'tpl',label:'เริ่มจากแม่แบบ',type:'select',req:1,opts:Object.entries(MTPL).map(([k,v])=>({v:k,l:k?`${v.i} ${v.n}`:'📁 ว่างเปล่า (ตั้งเอง)'}))},{k:'name',label:'ชื่อเมนู (เว้นว่างได้ถ้าเลือกแม่แบบ)',type:'text'},{k:'icon',label:'ไอคอน (อีโมจิ)',type:'text'},{k:'color',label:'สีประจำหมวด',type:'color'}],meta:false,def:{icon:'📁',color:'#8a7cf0'},onSave:v=>{const T=MTPL[v.tpl]||MTPL[''],nm=v.name.trim()||T.n;if(!nm){toast('ตั้งชื่อก่อนนะ');return false}const id='c-'+uid(),M=cfg().menus;M.splice(M.length-1,0,{id,name:nm,icon:(v.icon.trim()&&v.icon.trim()!=='📁')?v.icon.trim():T.i,color:v.color,custom:true,fields:structuredClone(T.f)});saveCfg();setTimeout(()=>{openFields(id);toast('เมนูพร้อมแล้ว ปรับช่องข้อมูลได้เลย')},50)}}),
  mdel:b=>{const m=cfg().menus[+b.dataset.i];confirmSheet(`ลบเมนู "${m.name}"? ข้อมูลในเมนูนี้จะย้ายไปถังขยะ`,'ลบเมนู',()=>{all(m.id).forEach(r=>{r.deleted=Date.now();put(r)});cfg().menus=cfg().menus.filter(x=>x!==m);saveCfg();render()})},
  hmove:b=>{const H=cfg().home,i=H.indexOf(b.dataset.v),j=i+ +b.dataset.d;if(j<0||j>=H.length)return;[H[i],H[j]]=[H[j],H[i]];saveCfg();render()},
  acc:b=>{cfg().theme.acc=b.dataset.v;saveCfg();applyTheme();render()},bg:b=>{cfg().theme.bg=b.dataset.v;saveCfg();applyTheme();render()},
@@ -811,10 +825,11 @@ function purge(id){const r=recs.get(id);if(!r)return;const w=v=>{if(typeof v==='
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b,e)}});
 document.addEventListener('submit',e=>{if(e.target.id!=='ff')return;e.preventDefault();const v=readForm();if(!v)return;if(F.o.onSave(v)===false)return;closeSheet();render();toast('บันทึกแล้ว')});
+document.addEventListener('focusout',e=>{const t=e.target;if(!t.classList)return;
+ if(t.classList.contains('dt')){const g=t.value.trim();if(/^\d{8}$/.test(g))t.value=g.slice(0,2)+'/'+g.slice(2,4)+'/'+g.slice(4);else if(/^\d{6}$/.test(g))t.value=g.slice(0,2)+'/'+g.slice(2,4)+'/'+g.slice(4);const x=parseD(t.value);if(x)t.value=toDisp(x);t.style.borderColor=x===null?'var(--out)':''}
+ if(t.classList.contains('tm')){const x=parseT(t.value);if(x)t.value=x;t.style.borderColor=x===null?'var(--out)':''}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
- if(t.classList.contains('dt')&&e.inputType!=='deleteContentBackward'){const g=t.value.replace(/\D/g,'').slice(0,8);t.value=g.length>4?g.slice(0,2)+'/'+g.slice(2,4)+'/'+g.slice(4):g.length>2?g.slice(0,2)+'/'+g.slice(2):g;return}
- if(t.classList.contains('tm')&&e.inputType!=='deleteContentBackward'){const g=t.value.replace(/\D/g,'').slice(0,4);t.value=g.length>2?g.slice(0,2)+':'+g.slice(2):g;return}
  if(d.js!=null)jSave(r=>r.secs[d.js]=t.value);
  else if(d.jtags!=null)jSave(r=>r.tags=t.value.split(',').map(s=>s.trim()).filter(Boolean));
  else if(d.jq!=null){jq=t.value;$('#jres').innerHTML=jResults()}
@@ -831,6 +846,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
  if(d.up!=null){const ids=await upload(t.files);F&&F.vals[d.up].push(...ids);renderAtt(d.up);t.value=''}
  else if(d.jup!=null){const ids=await upload(t.files);jSave(r=>r.imgs=[...(r.imgs||[]),...ids]);render()}
  else if(d.jpin!=null){jSave(r=>r.pinned=t.checked)}
+ else if(d.dtp!=null){const el=$(`input.dt[data-k="${CSS.escape(d.dtp)}"]`,$('#ff'));if(el&&t.value){el.value=toDisp(t.value);el.style.borderColor=''}}
  else if(d.subck!=null)F.vals[d.subck][+d.i].done=t.checked;
  else if(d.fe==='type'){FE.list[+d.i].type=t.value;drawFields()}
  else if(d.tsub!=null){const x=recs.get(d.tsub);x.subs[+d.i].done=t.checked;put(x);render()}
